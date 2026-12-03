@@ -1,0 +1,883 @@
+```html
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>అష్టా చమ్మా - సాంప్రదాయ గవ్వల ఆట</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Tiro+Telugu:ital@0;1&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Tiro Telugu', system-ui, -apple-system, sans-serif;
+      touch-action: manipulation;
+      background: radial-gradient(circle at center, #2e1406 0%, #110501 100%);
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* బోర్డు చెక్క ఫ్రేమ్ */
+    .wood-frame {
+      background: linear-gradient(135deg, #6c320d 0%, #3e1903 50%, #220b01 100%);
+      border: 4px solid #8c4415;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.9), 0 10px 30px rgba(0, 0, 0, 0.9);
+    }
+
+    /* సాంప్రదాయ పార్చ్‌మెంట్ గ్రిడ్ */
+    .parchment-board {
+      background-color: #ebd2a9;
+      background-image: 
+        radial-gradient(#cda972 1px, transparent 1px),
+        linear-gradient(to bottom right, rgba(120, 53, 15, 0.08), rgba(69, 26, 3, 0.16));
+      background-size: 8px 8px, 100% 100%;
+    }
+
+    /* డబుల్ X సేఫ్ జోన్ గుర్తులు */
+    .cell-cross::before, .cell-cross::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 82%;
+      height: 3px;
+      background: #782e09;
+      pointer-events: none;
+      opacity: 0.75;
+      border-radius: 2px;
+    }
+    .cell-cross::before { transform: translate(-50%, -50%) rotate(45deg); }
+    .cell-cross::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+    /* 3D గ్లాస్ కాయిన్స్ */
+    .token-pawn {
+      position: relative;
+      border-radius: 50%;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.4);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+    .token-pawn::after {
+      content: '';
+      position: absolute;
+      top: 12%;
+      left: 18%;
+      width: 38%;
+      height: 38%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 80%);
+      pointer-events: none;
+    }
+
+    /* కదలడానికి సిద్ధంగా ఉన్న కాయల బౌన్స్ యానిమేషన్ */
+    .token-glow {
+      animation: tokenPulse 0.65s infinite alternate ease-in-out;
+      z-index: 40 !important;
+    }
+    @keyframes tokenPulse {
+      0% { transform: scale(1.05); filter: drop-shadow(0 0 3px #ffe066); }
+      100% { transform: scale(1.3) translateY(-3px); filter: drop-shadow(0 0 10px #ffea00); }
+    }
+
+    /* అడుగు వేసేటప్పుడు గడిపై హైలైట్ ప్రభావం */
+    .step-active-cell {
+      animation: cellHighlight 0.35s ease-out;
+    }
+    @keyframes cellHighlight {
+      0% { background-color: rgba(254, 240, 138, 0.7); }
+      100% { background-color: transparent; }
+    }
+
+    /* 15వ గడి నుండి లోపలి మలుపు తిరిగే ప్రత్యేక గోల్డెన్ గ్లో */
+    .turn-slow-cell {
+      animation: turnGlow 0.8s ease-in-out;
+    }
+    @keyframes turnGlow {
+      0% { background-color: rgba(250, 204, 21, 0.9); box-shadow: 0 0 16px #f59e0b; }
+      50% { background-color: rgba(251, 146, 60, 0.85); box-shadow: 0 0 22px #ea580c; }
+      100% { background-color: transparent; box-shadow: none; }
+    }
+
+    /* 4 వైపులా కదిలే గవ్వల ట్రే */
+    .tray-pos-red {
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      flex-direction: row;
+    }
+    .tray-pos-green {
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      flex-direction: row;
+    }
+    .tray-pos-blue {
+      left: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      flex-direction: column;
+    }
+    .tray-pos-yellow {
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      flex-direction: column;
+    }
+
+    /* గవ్వల టాస్ యానిమేషన్ */
+    .tossing {
+      animation: shellToss 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    @keyframes shellToss {
+      0% { transform: scale(1) rotate(0deg); }
+      40% { transform: scale(1.4) rotate(190deg); }
+      80% { transform: scale(0.9) rotate(320deg); }
+      100% { transform: scale(1) rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 relative">
+
+  <!-- ప్రధాన గేమ్ అరేనా -->
+  <div class="relative flex items-center justify-center w-full max-w-[430px] aspect-square max-h-[92vh]">
+
+    <!-- ఆడే ఆటగాడి వైపుకు మారే 4 గవ్వల ట్రే (ఆ వైపు టచ్ చేసి వేయాలి) -->
+    <div id="cowrieTray" onclick="tossShells()" class="tray-pos-red absolute z-50 flex items-center justify-center gap-1.5 p-1.5 bg-[#260e03]/95 border-2 border-amber-400 rounded-2xl shadow-[0_0_18px_rgba(245,158,11,0.65)] cursor-pointer active:scale-95 transition-all duration-300">
+      <div id="sh-0" class="w-7 h-10 flex-shrink-0"></div>
+      <div id="sh-1" class="w-7 h-10 flex-shrink-0"></div>
+      <div id="sh-2" class="w-7 h-10 flex-shrink-0"></div>
+      <div id="sh-3" class="w-7 h-10 flex-shrink-0"></div>
+    </div>
+
+    <!-- 5x5 అసలైన బోర్డు & బయటి యార్డులు -->
+    <div class="wood-frame p-2 rounded-2xl w-[82vw] h-[82vw] max-w-[340px] max-h-[340px] sm:max-w-[370px] sm:max-h-[370px] flex items-center justify-center relative">
+
+      <!-- బయటి 4 యార్డులు (కాయలు ఇక్కడే ఉంటాయి) -->
+      <div id="yard-green" class="absolute -top-7 left-1/2 -translate-x-1/2 flex items-center justify-center gap-1.5 pointer-events-auto z-20"></div>
+      <div id="yard-blue" class="absolute -left-7 top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-1.5 pointer-events-auto z-20"></div>
+      <div id="yard-yellow" class="absolute -right-7 top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-1.5 pointer-events-auto z-20"></div>
+      <div id="yard-red" class="absolute -bottom-7 left-1/2 -translate-x-1/2 flex items-center justify-center gap-1.5 pointer-events-auto z-20"></div>
+
+      <!-- 5x5 గడులు -->
+      <div id="board" class="parchment-board w-full h-full border-2 border-[#572809] grid grid-cols-5 grid-rows-5 rounded-lg shadow-inner relative">
+      </div>
+
+      <!-- టర్న్ & సమాచార బ్యానర్ -->
+      <div id="toastBar" class="absolute bottom-2 px-3 py-0.5 rounded-full bg-black/85 border border-amber-500/70 text-yellow-300 font-bold text-[11px] pointer-events-none shadow-md z-30 text-center max-w-[90%] truncate">
+        రెడ్ (RED) వంతు • మీ వైపు గవ్వలను టచ్ చేయండి
+      </div>
+    </div>
+
+    <!-- అష్టా పడినప్పుడు ప్రత్యక్ష ఆప్షన్ల మెనూ -->
+    <div id="ashtaChoiceBox" class="hidden absolute z-50 p-2.5 bg-[#2c0f03] border-2 border-yellow-400 rounded-xl flex flex-col gap-1.5 shadow-2xl max-w-[280px]">
+      <div class="text-[11px] font-black text-yellow-300 text-center">
+        ⚡ అష్టా (8) పడింది!
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btnTwoEnter" onclick="applyAshta('enter2')" class="bg-yellow-500 hover:bg-yellow-400 text-amber-950 text-[10px] font-black py-1 px-1 rounded shadow">
+          2 కాయలు దింపు/బతికించు
+        </button>
+        <button id="btnOneEnterMoveFour" onclick="applyAshta('enter1_move4')" class="bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-black py-1 px-1 rounded shadow">
+          1 కాయ దింపి + 4 నడువు
+        </button>
+      </div>
+      <button id="btnMoveEight" onclick="applyAshta('move8')" class="bg-[#4a1c06] border border-amber-600 hover:bg-[#612408] text-yellow-200 text-[10px] font-bold py-1 rounded">
+        ఉన్న కాయను 8 గడులు జరుపు
+      </button>
+    </div>
+
+    <!-- ఆట ముగింపు / విజేత స్క్రీన్ -->
+    <div id="winModal" class="hidden absolute inset-0 bg-black/95 z-50 flex flex-col items-center justify-center p-4 text-center rounded-2xl">
+      <div class="text-5xl mb-2 animate-bounce">🏆</div>
+      <h2 id="winnerText" class="text-xl font-black text-yellow-300 mb-1">విజేత!</h2>
+      <p class="text-amber-100 text-xs mb-4">అన్ని 4 కాయలు విజయవంతంగా లోపలికి చేరాయి!</p>
+      <button onclick="resetGame()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-black px-5 py-2 rounded-xl text-xs shadow-lg">
+        మళ్ళీ ఆడండి (Restart)
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * ఆడియో సౌండ్స్ ఇంజిన్
+     */
+    const AudioFx = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playRattle() {
+        this.init();
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 5; i++) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1300 + Math.random() * 850, now + i * 0.04);
+          gain.gain.setValueAtTime(0.18, now + i * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.04 + 0.035);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.04);
+          osc.stop(now + i * 0.04 + 0.035);
+        }
+      },
+      playStep() {
+        this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(500, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(780, this.ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.1);
+      },
+      playTurnStep() {
+        this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(540, this.ctx.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.24, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.22);
+      },
+      playCut() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      },
+      playHome() {
+        this.init();
+        const now = this.ctx.currentTime;
+        [523, 659, 784, 1046].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + idx * 0.08;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.2, t);
+          gain.gain.exponentialRampToValueAtTime(0.005, t + 0.2);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        });
+      }
+    };
+
+    /**
+     * వాస్తవిక గవ్వ గ్రాఫిక్స్ (SVG)
+     */
+    function getShellSvg(isOpen) {
+      if (isOpen) {
+        return `
+          <svg viewBox="0 0 50 68" class="w-full h-full drop-shadow">
+            <defs>
+              <radialGradient id="openG" cx="40%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#fffef6"/>
+                <stop offset="60%" stop-color="#faedd0"/>
+                <stop offset="100%" stop-color="#dcb57a"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="25" cy="34" rx="20" ry="30" fill="url(#openG)" stroke="#783e16" stroke-width="2"/>
+            <path d="M 25 10 C 17 20, 16 48, 25 58 C 34 48, 33 20, 25 10 Z" fill="#693710"/>
+            <path d="M 25 14 Q 22 34 25 54 Q 28 34 25 14 Z" fill="#240f02"/>
+            <line x1="20" y1="22" x2="23" y2="22" stroke="#fff9eb" stroke-width="1.5"/>
+            <line x1="27" y1="22" x2="30" y2="22" stroke="#fff9eb" stroke-width="1.5"/>
+            <line x1="19" y1="30" x2="23" y2="30" stroke="#fff9eb" stroke-width="1.5"/>
+            <line x1="27" y1="30" x2="31" y2="30" stroke="#fff9eb" stroke-width="1.5"/>
+            <line x1="19" y1="38" x2="23" y2="38" stroke="#fff9eb" stroke-width="1.5"/>
+            <line x1="27" y1="38" x2="31" y2="38" stroke="#fff9eb" stroke-width="1.5"/>
+            <line x1="20" y1="46" x2="23" y2="46" stroke="#fff9eb" stroke-width="1.5"/>
+            <line x1="27" y1="46" x2="30" y2="46" stroke="#fff9eb" stroke-width="1.5"/>
+          </svg>
+        `;
+      } else {
+        return `
+          <svg viewBox="0 0 50 68" class="w-full h-full drop-shadow">
+            <defs>
+              <radialGradient id="closeG" cx="35%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="45%" stop-color="#fdf4df"/>
+                <stop offset="85%" stop-color="#d4aa71"/>
+                <stop offset="100%" stop-color="#8c612c"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="25" cy="34" rx="20" ry="30" fill="url(#closeG)" stroke="#744417" stroke-width="2"/>
+            <ellipse cx="25" cy="33" rx="12" ry="20" fill="none" stroke="#aa7941" stroke-width="2" stroke-dasharray="3,4" opacity="0.6"/>
+            <ellipse cx="20" cy="24" rx="7" ry="13" fill="#ffffff" opacity="0.4" transform="rotate(-15 20 24)"/>
+          </svg>
+        `;
+      }
+    }
+
+    /**
+     * డబుల్ X సేఫ్ జోన్ గుర్తులు
+     */
+    const SAFE_SQUARES = [
+      '4,2', '3,2', // Red
+      '0,2', '1,2', // Green
+      '2,0', '2,1', // Blue
+      '2,4', '2,3', // Yellow
+      '2,2'         // Center
+    ];
+
+    /**
+     * సాంప్రదాయ మార్గాలు (PATHS):
+     * బయటి 16 గడులు తిరిగి వచ్చాక, ప్రారంభ 'X' గడిని దాటకుండా
+     * ఆ గడికి సరిగ్గా ముందరి (ఇవతలి) గడి నుంచే లోపలి సేఫ్ జోన్ వలయంలోకి తిరుగుతాయి!
+     */
+    const PATHS = {
+      red: [
+        // 0: Start 'st గడి' (4,2)
+        // 1 to 15: బయటి వలయం (మీరు కాగితంపై గీసిన సంఖ్యల ప్రకారం)
+        // 1:(4,3), 2:(4,4), 3:(3,4), 4:(2,4), 5:(1,4), 6:(0,4), 7:(0,3), 8:(0,2), 9:(0,1), 10:(0,0), 11:(1,0), 12:(2,0), 13:(3,0), 14:(4,0), 15:(4,1)
+        '4,2', '4,3', '4,4', '3,4', '2,4', '1,4', '0,4', '0,3', '0,2', '0,1', '0,0', '1,0', '2,0', '3,0', '4,0', '4,1',
+        // 16 to 23: 15వ గడి నుండి లోపలికి మలుపు (కాగితం ప్రకారం):
+        // 16:(3,1), 17:(2,1), 18:(1,1), 19:(1,2), 20:(1,3), 21:(2,3), 22:(3,3), 23:(3,2)
+        '3,1', '2,1', '1,1', '1,2', '1,3', '2,3', '3,3', '3,2',
+        // 24: 23వ గడి నుండి నేరుగా మధ్యలోని 'పంట' (2,2)
+        '2,2'
+      ],
+      blue: [
+        // Blue Start 'st గడి' (2,0)
+        '2,0', '3,0', '4,0', '4,1', '4,2', '4,3', '4,4', '3,4', '2,4', '1,4', '0,4', '0,3', '0,2', '0,1', '0,0', '1,0',
+        // 15వ గడి (1,0) నుండి లోపలికి మలుపు (3,1 వరకు తిరిగి 2,1 నుండి పంట లోనికి):
+        '1,1', '1,2', '1,3', '2,3', '3,3', '3,2', '3,1', '2,1',
+        // పంట (2,2)
+        '2,2'
+      ],
+      green: [
+        // Green Start 'st గడి' (0,2)
+        '0,2', '0,1', '0,0', '1,0', '2,0', '3,0', '4,0', '4,1', '4,2', '4,3', '4,4', '3,4', '2,4', '1,4', '0,4', '0,3',
+        // 15వ గడి (0,3) నుండి లోపలికి మలుపు (1,1 వరకు తిరిగి 1,2 నుండి పంట లోనికి):
+        '1,3', '2,3', '3,3', '3,2', '3,1', '2,1', '1,1', '1,2',
+        // పంట (2,2)
+        '2,2'
+      ],
+      yellow: [
+        // Yellow Start 'st గడి' (2,4)
+        '2,4', '1,4', '0,4', '0,3', '0,2', '0,1', '0,0', '1,0', '2,0', '3,0', '4,0', '4,1', '4,2', '4,3', '4,4', '3,4',
+        // 15వ గడి (3,4) నుండి లోపలికి మలుపు (1,3 వరకు తిరిగి 2,3 నుండి పంట లోనికి):
+        '3,3', '3,2', '3,1', '2,1', '1,1', '1,2', '1,3', '2,3',
+        // పంట (2,2)
+        '2,2'
+      ]
+    };
+
+    // ఆటగాళ్ల ఖచ్చితమైన ఆర్డర్: RED -> BLUE -> GREEN -> YELLOW -> RED
+    const PLAYERS = ['red', 'blue', 'green', 'yellow'];
+    const PLAYER_INFO = {
+      red:    { label: 'రెడ్ (RED)', color: '#dc2626', trayClass: 'tray-pos-red' },
+      blue:   { label: 'బ్లూ (BLUE)', color: '#2563eb', trayClass: 'tray-pos-blue' },
+      green:  { label: 'గ్రీన్ (GREEN)', color: '#16a34a', trayClass: 'tray-pos-green' },
+      yellow: { label: 'ఎల్లో (YELLOW)', color: '#ca8a04', trayClass: 'tray-pos-yellow' }
+    };
+
+    let activeTurnIdx = 0;
+    let rollScore = null;
+    let isTossing = false;
+    let awaitTokenSelect = false;
+    let bonusChance = false;
+    let isGameOver = false;
+    let moveDist = null;
+    let isMovingAnimation = false;
+
+    let shellState = [true, false, true, false];
+
+    // కాయల డేటా: step -1 అంటే బయటి యార్డులో ఉంటాయి
+    let playerTokens = {
+      red:    [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }],
+      blue:   [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }],
+      green:  [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }],
+      yellow: [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }]
+    };
+
+    function updateToast(text) {
+      const el = document.getElementById('toastBar');
+      if (el) el.textContent = text;
+    }
+
+    function renderShellGraphics() {
+      for (let i = 0; i < 4; i++) {
+        const s = document.getElementById(`sh-${i}`);
+        if (s) s.innerHTML = getShellSvg(shellState[i]);
+      }
+      moveTrayToCurrentSide();
+    }
+
+    function moveTrayToCurrentSide() {
+      const curColor = PLAYERS[activeTurnIdx];
+      const tray = document.getElementById('cowrieTray');
+      tray.className = `${PLAYER_INFO[curColor].trayClass} absolute z-50 flex items-center justify-center gap-1.5 p-1.5 bg-[#260e03]/95 border-2 border-amber-400 rounded-2xl shadow-[0_0_18px_rgba(245,158,11,0.65)] cursor-pointer active:scale-95 transition-all duration-300`;
+    }
+
+    function createBoardGrid() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const coord = `${r},${c}`;
+          const cell = document.createElement('div');
+          cell.id = `cell-${r}-${c}`;
+          cell.className = 'relative border border-[#783e16]/65 flex items-center justify-center';
+
+          // సెంటర్ సింహాసనం / పంట గది (2,2)
+          if (coord === '2,2') {
+            cell.className += ' bg-amber-400/25';
+            cell.innerHTML = `
+              <div class="w-full h-full flex items-center justify-center p-0.5">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-tr from-amber-600 to-amber-300 rounded-lg transform rotate-45 flex items-center justify-center shadow-lg border border-amber-800">
+                  <span class="transform -rotate-45 text-amber-950 font-black text-xs">★</span>
+                </div>
+              </div>
+            `;
+          } else if (SAFE_SQUARES.includes(coord)) {
+            cell.classList.add('cell-cross');
+          }
+
+          // బాహ్య గడుల ప్రవేశ బాణం గుర్తులు
+          if (coord === '4,2') cell.innerHTML += `<div class="absolute bottom-0 text-[#78350f] text-[9px] font-black pointer-events-none">▲</div>`;
+          if (coord === '0,2') cell.innerHTML += `<div class="absolute top-0 text-[#78350f] text-[9px] font-black pointer-events-none">▼</div>`;
+          if (coord === '2,0') cell.innerHTML += `<div class="absolute left-0 text-[#78350f] text-[9px] font-black pointer-events-none">▶</div>`;
+          if (coord === '2,4') cell.innerHTML += `<div class="absolute right-0 text-[#78350f] text-[9px] font-black pointer-events-none">◀</div>`;
+
+          const tokenBox = document.createElement('div');
+          tokenBox.id = `tokens-${r}-${c}`;
+          tokenBox.className = 'w-full h-full absolute inset-0 flex items-center justify-center flex-wrap gap-0.5 p-0.5 z-10 pointer-events-none';
+          cell.appendChild(tokenBox);
+
+          boardEl.appendChild(cell);
+        }
+      }
+
+      renderShellGraphics();
+      renderAllTokens();
+    }
+
+    // గవ్వలు వేయడం (ఆటగాడి వైపునే టచ్ చేయాలి)
+    function tossShells() {
+      if (isTossing || awaitTokenSelect || isGameOver || isMovingAnimation) return;
+
+      isTossing = true;
+      AudioFx.playRattle();
+
+      document.getElementById('ashtaChoiceBox').classList.add('hidden');
+      for (let i = 0; i < 4; i++) {
+        const s = document.getElementById(`sh-${i}`);
+        if (s) s.classList.add('tossing');
+      }
+
+      setTimeout(() => {
+        let openCount = 0;
+        for (let i = 0; i < 4; i++) {
+          const isOpen = Math.random() < 0.5;
+          shellState[i] = isOpen;
+          if (isOpen) openCount++;
+        }
+
+        // లెక్కింపు: 0 ఓపెన్ = 8 (అష్టా), 4 ఓపెన్ = 4 (చెమ్మా), 1/2/3
+        let score = (openCount === 1) ? 1 : (openCount === 2) ? 2 : (openCount === 3) ? 3 : (openCount === 4) ? 4 : 8;
+        rollScore = score;
+        renderShellGraphics();
+
+        for (let i = 0; i < 4; i++) {
+          const s = document.getElementById(`sh-${i}`);
+          if (s) s.classList.remove('tossing');
+        }
+
+        isTossing = false;
+        processRoll(score);
+      }, 500);
+    }
+
+    function processRoll(score) {
+      const curColor = PLAYERS[activeTurnIdx];
+      const pTokens = playerTokens[curColor];
+      const yardTokens = pTokens.filter(t => t.step === -1);
+      const boardTokens = pTokens.filter(t => t.step >= 0 && t.step < 24);
+
+      bonusChance = (score === 4 || score === 8);
+
+      if (score === 8) {
+        // అష్టా: స్పష్టమైన ఆప్షన్లు
+        const choiceBox = document.getElementById('ashtaChoiceBox');
+        const btnTwo = document.getElementById('btnTwoEnter');
+        const btnOneFour = document.getElementById('btnOneEnterMoveFour');
+        const btnEight = document.getElementById('btnMoveEight');
+
+        choiceBox.classList.remove('hidden');
+        btnTwo.style.display = yardTokens.length >= 2 ? 'block' : 'none';
+        btnOneFour.style.display = yardTokens.length >= 1 ? 'block' : 'none';
+        btnEight.style.display = boardTokens.length > 0 ? 'block' : 'none';
+
+        awaitTokenSelect = true;
+        moveDist = 8;
+        updateToast(`⚡ అష్టా (8)! బోనస్ టర్న్ - ఆప్షన్ ఎంచుకోండి లేదా కాయను తాకండి`);
+        renderAllTokens();
+        return;
+      }
+
+      if (score === 4) {
+        awaitTokenSelect = true;
+        moveDist = 4;
+        updateToast(`🔥 చెమ్మా (4)! కాయను దింపండి లేదా ఉన్న కాయను 4 గడులు నడపండి (బోనస్)`);
+        renderAllTokens();
+        return;
+      }
+
+      // 1, 2, 3 పడినప్పుడు
+      const movableTokens = pTokens.filter(t => isTokenMovable(curColor, t, score));
+      if (movableTokens.length === 0) {
+        updateToast(`${score} పడింది • కదిలే కాయలు లేవు!`);
+        setTimeout(passTurn, 850);
+      } else {
+        awaitTokenSelect = true;
+        moveDist = score;
+        updateToast(`${score} పడింది • కాయను ఎంచుకోండి`);
+        renderAllTokens();
+      }
+    }
+
+    function applyAshta(choice) {
+      const curColor = PLAYERS[activeTurnIdx];
+      const pTokens = playerTokens[curColor];
+      document.getElementById('ashtaChoiceBox').classList.add('hidden');
+
+      if (choice === 'enter2') {
+        let count = 0;
+        for (let t of pTokens) {
+          if (t.step === -1 && count < 2) {
+            t.step = 0;
+            count++;
+          }
+        }
+        AudioFx.playStep();
+        renderAllTokens();
+        updateToast(`✨ 2 కాయలు బోర్డు లోనికి వచ్చాయి! (అష్టా బోనస్ రోల్)`);
+        checkCutOnCell(curColor, 0);
+        setTimeout(readyBonusRoll, 700);
+      } else if (choice === 'enter1_move4') {
+        const deadTok = pTokens.find(t => t.step === -1);
+        if (deadTok) {
+          deadTok.step = 0;
+          AudioFx.playStep();
+          renderAllTokens();
+          updateToast(`✨ 1 కాయ దిగింది... ఇప్పుడు నిదానంగా 4 గడులు నడుస్తుంది`);
+          setTimeout(() => {
+            stepByStepMove(curColor, deadTok.id, 0, 4, true);
+          }, 350);
+        }
+      } else if (choice === 'move8') {
+        awaitTokenSelect = true;
+        moveDist = 8;
+        updateToast(`కాయను తాకి 8 గడులు జరపండి`);
+        renderAllTokens();
+      }
+    }
+
+    function readyBonusRoll() {
+      awaitTokenSelect = false;
+      moveDist = null;
+      rollScore = null;
+      isMovingAnimation = false;
+      document.getElementById('ashtaChoiceBox').classList.add('hidden');
+      updateToast(`${PLAYER_INFO[PLAYERS[activeTurnIdx]].label} • బోనస్ ఛాన్స్! గవ్వలు వేయండి`);
+      renderAllTokens();
+    }
+
+    function isTokenMovable(color, token, dist) {
+      if (!dist || isMovingAnimation) return false;
+      if (token.step === -1) {
+        // చెమ్మా (4) లేదా అష్టా (8) పడితేనే బయటి నుంచి లోనికి ప్రవేశం
+        return (dist === 4 || dist === 8);
+      }
+      return (token.step + dist <= 24);
+    }
+
+    function renderAllTokens() {
+      // బోర్డు గడులను క్లియర్ చేయడం
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const box = document.getElementById(`tokens-${r}-${c}`);
+          if (box) box.innerHTML = '';
+        }
+      }
+
+      // బయటి 4 యార్డులను క్లియర్ చేయడం
+      PLAYERS.forEach(color => {
+        const yardEl = document.getElementById(`yard-${color}`);
+        if (yardEl) yardEl.innerHTML = '';
+      });
+
+      // కాయలను వాటి స్థానాలలో డ్రా చేయడం
+      PLAYERS.forEach(color => {
+        playerTokens[color].forEach(tok => {
+          if (tok.step === -1) {
+            // కాయ ఇంకా బోర్డు పైకి రాలేదు (పూర్తిగా బయటి యార్డులోనే ఉంటుంది)
+            const yardEl = document.getElementById(`yard-${color}`);
+            if (yardEl) {
+              const el = makeTokenElement(color, tok);
+              yardEl.appendChild(el);
+            }
+          } else {
+            // బోర్డుపై ఉన్న కాయ
+            const coord = PATHS[color][tok.step];
+            const [r, c] = coord.split(',').map(Number);
+            const box = document.getElementById(`tokens-${r}-${c}`);
+            if (box) {
+              const el = makeTokenElement(color, tok);
+              box.appendChild(el);
+            }
+          }
+        });
+      });
+    }
+
+    function makeTokenElement(color, token) {
+      const el = document.createElement('div');
+      el.id = `tok-${color}-${token.id}`;
+      el.className = 'token-pawn w-5 h-5 sm:w-6 sm:h-6 pointer-events-auto flex items-center justify-center font-bold text-[9px] text-white';
+
+      if (color === 'red') el.className += ' bg-gradient-to-tr from-red-700 to-rose-400 border border-red-100';
+      else if (color === 'blue') el.className += ' bg-gradient-to-tr from-blue-700 to-cyan-400 border border-blue-100';
+      else if (color === 'green') el.className += ' bg-gradient-to-tr from-green-700 to-emerald-400 border border-green-100';
+      else if (color === 'yellow') el.className += ' bg-gradient-to-tr from-amber-600 to-yellow-300 border border-yellow-100 text-black';
+
+      const curColor = PLAYERS[activeTurnIdx];
+      const isMyTurn = (color === curColor);
+      const effectiveDist = moveDist !== null ? moveDist : rollScore;
+
+      if (awaitTokenSelect && isMyTurn && isTokenMovable(color, token, effectiveDist)) {
+        el.classList.add('token-glow');
+        el.onclick = (e) => {
+          e.stopPropagation();
+          moveToken(color, token.id, effectiveDist);
+        };
+      } else {
+        el.onclick = null;
+      }
+
+      if (token.step === 24) {
+        el.innerHTML = '★';
+        el.title = 'పంట పండింది (Home)';
+      }
+
+      return el;
+    }
+
+    // నిదానంగా గడి గడికి అడుగులు వేస్తూ, మలుపు వద్ద వేగం తగ్గించి కదిలే వ్యవస్థ
+    async function stepByStepMove(color, tokenId, fromStep, toStep, isBonusTurn) {
+      isMovingAnimation = true;
+      awaitTokenSelect = false;
+      const tok = playerTokens[color].find(t => t.id === tokenId);
+
+      // ఒక్కో గడి ముందుకు నిదానంగా జరగడం
+      for (let s = fromStep + 1; s <= toStep; s++) {
+        tok.step = s;
+
+        // 15వ గడి నుండి ప్రత్యేక శబ్దం మరియు యానిమేషన్
+        const isTurningPhase = (s >= 15 && s <= 17);
+        if (isTurningPhase) {
+          AudioFx.playTurnStep();
+        } else {
+          AudioFx.playStep();
+        }
+
+        // ఆ గడిని విజువల్‌గా హైలైట్ చేయడం
+        const coord = PATHS[color][s];
+        const [r, c] = coord.split(',').map(Number);
+        const cellEl = document.getElementById(`cell-${r}-${c}`);
+        if (cellEl) {
+          cellEl.classList.remove('step-active-cell', 'turn-slow-cell');
+          void cellEl.offsetWidth; // trigger reflow
+          if (isTurningPhase) {
+            cellEl.classList.add('turn-slow-cell');
+          } else {
+            cellEl.classList.add('step-active-cell');
+          }
+        }
+
+        renderAllTokens();
+
+        // 15వ గడి నుండి చాలా నిదానంగా (deliberate slow motion) కదలడం
+        let delay = 220; // సాధారణ గడుల వేగం
+        if (s === 15) {
+          updateToast(`🐢 15వ గడి చేరింది... ప్రారంభ గడి దాటకుండా ఆగుతోంది`);
+          delay = 750; // 15వ గడి వద్ద నిదానంగా ఆగడం
+        } else if (s === 16) {
+          updateToast(`🔄 15 నుండి 16వ గడికి నిదానంగా లోపలికి మలుపు తిరిగింది!`);
+          delay = 850; // 16వ గడిలోకి మలుపు సమయం
+        } else if (s >= 17 && s <= 22) {
+          updateToast(`✨ లోపలి గది (${s}) లో నిదానంగా సాగుతోంది...`);
+          delay = 450; // లోపలి గదుల ప్రయాణం
+        } else if (s === 23) {
+          updateToast(`🎯 23వ గడి చేరింది! పంట గది ముంగిట ఉంది!`);
+          delay = 800; // పంటకు ముందు గడి
+        } else if (s === 24) {
+          updateToast(`🌾 23 నుండి నేరుగా 'పంట' చేరింది!`);
+          delay = 550;
+        }
+
+        await new Promise(res => setTimeout(res, delay));
+      }
+
+      // గమ్యస్థానానికి చేరిన తర్వాత నియమాలు
+      if (toStep === 24) {
+        bonusChance = true;
+        AudioFx.playHome();
+        updateToast(`🌾 పంట పండింది! కాయ సింహాసనం చేరింది! (బోనస్ టర్న్)`);
+      }
+
+      // ప్రత్యర్థి కాయను కట్ చేయడం
+      checkCutOnCell(color, toStep);
+      renderAllTokens();
+
+      // గెలుపు తనిఖీ
+      if (playerTokens[color].every(t => t.step === 24)) {
+        isGameOver = true;
+        document.getElementById('winnerText').textContent = `🎉 ${PLAYER_INFO[color].label} విజేత!`;
+        document.getElementById('winModal').classList.remove('hidden');
+        isMovingAnimation = false;
+        return;
+      }
+
+      setTimeout(() => {
+        isMovingAnimation = false;
+        if (isBonusTurn || bonusChance) {
+          readyBonusRoll();
+        } else {
+          passTurn();
+        }
+      }, 550);
+    }
+
+    function moveToken(color, tokenId, dist) {
+      if (!awaitTokenSelect || isMovingAnimation) return;
+
+      const tok = playerTokens[color].find(t => t.id === tokenId);
+      if (!tok || !isTokenMovable(color, tok, dist)) return;
+
+      awaitTokenSelect = false;
+      const willHaveBonus = (dist === 4 || dist === 8);
+      moveDist = null;
+      document.getElementById('ashtaChoiceBox').classList.add('hidden');
+
+      if (tok.step === -1) {
+        // బయటి యార్డ్ నుండి నేరుగా ప్రవేశ గడికి రావడం
+        tok.step = 0;
+        AudioFx.playStep();
+        updateToast(`✨ కాయ బయటి నుండి బోర్డు లోనికి ప్రవేశించింది!`);
+        checkCutOnCell(color, 0);
+        renderAllTokens();
+
+        setTimeout(() => {
+          if (willHaveBonus) {
+            readyBonusRoll();
+          } else {
+            passTurn();
+          }
+        }, 650);
+      } else {
+        // బోర్డుపై ఉన్న కాయ నిదానంగా అడుగులు వేస్తూ మలుపు తిరగడం
+        const fromStep = tok.step;
+        const toStep = fromStep + dist;
+        stepByStepMove(color, tokenId, fromStep, toStep, willHaveBonus);
+      }
+    }
+
+    function checkCutOnCell(color, stepIdx) {
+      if (stepIdx < 0 || stepIdx >= 24) return;
+      const targetCoord = PATHS[color][stepIdx];
+
+      if (!SAFE_SQUARES.includes(targetCoord)) {
+        PLAYERS.forEach(opp => {
+          if (opp !== color) {
+            playerTokens[opp].forEach(oppTok => {
+              if (oppTok.step >= 0 && oppTok.step < 24) {
+                if (PATHS[opp][oppTok.step] === targetCoord) {
+                  oppTok.step = -1; // ప్రత్యర్థి కాయ చచ్చి బయటి యార్డుకు వెళుతుంది
+                  bonusChance = true; // కట్ చేసినందుకు బోనస్ టర్న్!
+                  AudioFx.playCut();
+                  updateToast(`💥 ప్రత్యర్థి కాయను చంపారు! (బోనస్ టర్న్)`);
+                }
+              }
+            });
+          }
+        });
+      }
+    }
+
+    function passTurn() {
+      activeTurnIdx = (activeTurnIdx + 1) % PLAYERS.length;
+      awaitTokenSelect = false;
+      moveDist = null;
+      rollScore = null;
+      document.getElementById('ashtaChoiceBox').classList.add('hidden');
+
+      const nextColor = PLAYERS[activeTurnIdx];
+      updateToast(`${PLAYER_INFO[nextColor].label} వంతు • మీ వైపు గవ్వలను టచ్ చేయండి`);
+      renderShellGraphics();
+      renderAllTokens();
+    }
+
+    function resetGame() {
+      playerTokens = {
+        red:    [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }],
+        blue:   [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }],
+        green:  [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }],
+        yellow: [{ id: 0, step: -1 }, { id: 1, step: -1 }, { id: 2, step: -1 }, { id: 3, step: -1 }]
+      };
+      activeTurnIdx = 0;
+      rollScore = null;
+      isTossing = false;
+      awaitTokenSelect = false;
+      bonusChance = false;
+      isGameOver = false;
+      moveDist = null;
+      shellState = [true, false, true, false];
+
+      document.getElementById('winModal').classList.add('hidden');
+      document.getElementById('ashtaChoiceBox').classList.add('hidden');
+      updateToast(`రెడ్ (RED) వంతు • మీ వైపు గవ్వలను టచ్ చేయండి`);
+      createBoardGrid();
+    }
+
+    window.onload = function() {
+      createBoardGrid();
+    };
+  </script>
+</body>
+</html>
+```

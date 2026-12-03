@@ -1,0 +1,6 @@
+{
+  "name": "అష్టా చమ్మా - Ashta Chamma",
+  "description": "సాంప్రదాయ తెలుగు గవ్వల ఆట - Traditional Ashta Chamma cowrie shell board game with an Android Material interface.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
